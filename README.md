@@ -13,6 +13,7 @@ Android TV 投屏
 
 ## 未来计划
 
+- [ ] 迁移至[jupnp](https://github.com/jupnp/jupnp)
 - [ ] 手动设置是否开启opensles、硬解
 - [ ] strings.xml
 - [ ] 控制端接口处理

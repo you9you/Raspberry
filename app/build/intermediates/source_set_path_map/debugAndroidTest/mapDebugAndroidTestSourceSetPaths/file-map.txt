@@ -1,0 +1,5 @@
+com.raspberry.test.app-androidTest-0 /data/Projects/Raspberry/app/build/generated/res/resValues/androidTest/debug
+com.raspberry.test.app-updated_navigation_xml-1 /data/Projects/Raspberry/app/build/generated/updated_navigation_xml/debugAndroidTest
+com.raspberry.test.app-mergeDebugAndroidTestResources-2 /data/Projects/Raspberry/app/build/intermediates/incremental/debugAndroidTest/mergeDebugAndroidTestResources/merged.dir
+com.raspberry.test.app-mergeDebugAndroidTestResources-3 /data/Projects/Raspberry/app/build/intermediates/incremental/debugAndroidTest/mergeDebugAndroidTestResources/stripped.dir
+com.raspberry.test.app-debugAndroidTest-4 /data/Projects/Raspberry/app/build/intermediates/merged_res/debugAndroidTest/mergeDebugAndroidTestResources

@@ -1,0 +1,2 @@
+com.raspberry.player
+string app_name
