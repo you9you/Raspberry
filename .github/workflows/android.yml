@@ -1,0 +1,58 @@
+name: Android Release Build
+
+on:
+  # 1. 触发条件改为 Tag
+  # 仅在仓库中推送 Tag 时触发。例如：git push origin v1.0.0
+  push:
+    tags:
+      - 'v*.*.*' # 匹配 v1.0.0, v1.2.3 等格式的 Tag
+      # 如果您希望匹配所有 Tag，可以使用 - '*'
+
+jobs:
+  build_and_release:
+    # 授予写入权限，用于创建 Release 和上传资产
+    permissions:
+      contents: write 
+      
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 检出代码 (Checkout code)
+        uses: actions/checkout@v4
+        
+      - name: 设置 JDK 17 (Set up JDK 17)
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: gradle
+
+      - name: 授予 gradlew 执行权限 (Grant execute permission for gradlew)
+        run: chmod +x gradlew
+        
+      - name: 构建 Debug APK (Build Debug APK)
+        # 明确只执行 assembleDebug 以构建 Debug 版本
+        run: ./gradlew assembleDebug
+        
+      # --- 关键步骤：创建 Release 草稿并上传 APK ---
+      - name: 获取 Tag 名称 (Get Tag Name)
+        # 将 Tag 名称（例如 v1.0.0）存储在一个变量中
+        id: tag
+        run: echo "TAG_NAME=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
+        
+      - name: 创建 Release 草稿并上传 Debug APK (Create Draft Release and Upload APK)
+        # 使用 softprops/action-gh-release Action 来处理 Release 的创建和资产上传
+        uses: softprops/action-gh-release@v2
+        with:
+          # 1. 设置为草稿状态
+          draft: true
+          # 2. 从 Tag 获取 Release 名称
+          name: Release ${{ steps.tag.outputs.TAG_NAME }} Debug Build
+          # 3. Release 的 Tag 对应触发工作流的 Tag
+          tag_name: ${{ steps.tag.outputs.TAG_NAME }}
+          # 4. 上传文件：指定生成的 debug APK 路径
+          # 默认路径通常是 app/build/outputs/apk/debug/app-debug.apk
+          files: app/build/outputs/apk/debug/app-debug.apk
+          # 5. 使用 GitHub 提供的 token 进行认证
+          token: ${{ secrets.GITHUB_TOKEN }}
+
