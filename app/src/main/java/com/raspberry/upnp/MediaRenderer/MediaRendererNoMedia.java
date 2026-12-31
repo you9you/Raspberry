@@ -2,22 +2,23 @@ package com.raspberry.upnp.MediaRenderer;
 
 import com.raspberry.VideoService;
 
-import org.fourthline.cling.support.avtransport.impl.state.NoMediaPresent;
-import org.fourthline.cling.support.avtransport.lastchange.AVTransportVariable;
-import org.fourthline.cling.support.model.AVTransport;
-import org.fourthline.cling.support.model.MediaInfo;
-import org.fourthline.cling.support.model.PositionInfo;
+import org.jupnp.support.avtransport.impl.state.AbstractState;
+import org.jupnp.support.avtransport.impl.state.NoMediaPresent;
+import org.jupnp.support.avtransport.lastchange.AVTransportVariable;
+import org.jupnp.support.model.AVTransport;
+import org.jupnp.support.model.MediaInfo;
+import org.jupnp.support.model.PositionInfo;
 
 import java.net.URI;
 
-public class MediaRendererNoMedia extends NoMediaPresent {
+public class MediaRendererNoMedia extends NoMediaPresent<AVTransport> {
     public MediaRendererNoMedia(AVTransport transport) {
         super(transport);
     }
 
 
     @Override
-    public Class<?> setTransportURI(URI uri, String metaData) {
+    public Class<? extends AbstractState<?>> setTransportURI(URI uri, String metaData) {
         getTransport().setMediaInfo(new MediaInfo(uri.toString(), metaData));
 
         // if you can, you should find and set the duration of the track here!

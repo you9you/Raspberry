@@ -1,6 +1,10 @@
 # Raspberry
 Android TV 投屏
 
+> **版本说明**：主分支（`master`）的新版本已迁移至 Media3 ExoPlayer + jUPnP，
+> **最低系统要求 Android 8.0（API 26）**（jUPnP 3.x/4.x 的硬性要求）。
+> 旧版本（ijkplayer + Cling，API 21+）已冻结至 [`legacy`](https://github.com/you9you/Raspberry/tree/legacy) 分支，不再更新。
+
 ## 简介
 
 接收并根据DLNA数据中的URL播放视频（俗称投屏播放）
@@ -13,10 +17,10 @@ Android TV 投屏
 
 ## 未来计划
 
-- [ ] 迁移至[jupnp](https://github.com/jupnp/jupnp)?
+- [x] 迁移至[jupnp](https://github.com/jupnp/jupnp)（4.0.0）
 - https://github.com/jupnp/jupnp/blob/main/website/docs/android.md
 - 客户端[upnpcast](https://github.com/yinnho/UPnPCast/blob/master/README_zh.md)
-- [ ] 迁移至[exoplayer](https://developer.android.google.cn/media/implement/playback-app)
+- [x] 迁移至[exoplayer](https://developer.android.google.cn/media/implement/playback-app)（Media3 1.11.2）
 - [ ] 手动设置是否开启opensles、硬解
 - [ ] strings.xml
 - [ ] 控制端接口处理
@@ -31,15 +35,17 @@ Android TV 投屏
 
 ## 版本 / 架构
 
-- API 21+
-- `armeabi-v7a` `arm64-v8a` `x86` `x86_64`
+- API 26+（Android 8.0 起；旧版 API 21+ 见 `legacy` 分支）
+- `arm64-v8a` `armeabi-v7a`（ExoPlayer 无需随包分发原生库）
 
 ## 开源许可 / 来源信息
 
 | Repositories                                       | License                                                      |
 | -------------------------------------------------- | ------------------------------------------------------------ |
-| [ijkplayer](https://github.com/bilibili/ijkplayer) | [GPLv2](https://github.com/bilibili/ijkplayer/blob/master/COPYING.GPLv2) |
-| [Cling](https://github.com/4thline/cling)          | [LGPL](http://www.gnu.org/licenses/lgpl-2.1.html)            |
+| [jUPnP](https://github.com/jupnp/jupnp)            | [LGPL](http://www.gnu.org/licenses/lgpl-2.1.html)            |
+| [Media3](https://github.com/androidx/media)        | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0)    |
+
+> 旧栈（`legacy` 分支）：ijkplayer（GPLv2）、Cling（LGPL）
 
 > Icon made by [Freepik](https://www.flaticon.com/authors/freepik) from [www.flaticon.com](http://www.flaticon.com/)
 

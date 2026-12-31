@@ -15,31 +15,26 @@ import android.widget.Toast;
 
 import com.raspberry.upnp.MediaRenderer.MediaRendererNoMedia;
 import com.raspberry.upnp.MediaRenderer.MediaRendererStateMachine;
-import com.raspberry.upnp.UpnpService;
 
 
-import org.fourthline.cling.android.AndroidUpnpService;
-import org.fourthline.cling.binding.LocalServiceBindingException;
-import org.fourthline.cling.binding.annotations.AnnotationLocalServiceBinder;
-import org.fourthline.cling.controlpoint.ActionCallback;
-import org.fourthline.cling.model.ValidationException;
-import org.fourthline.cling.model.action.ActionInvocation;
-import org.fourthline.cling.model.message.UpnpResponse;
-import org.fourthline.cling.model.meta.DeviceDetails;
-import org.fourthline.cling.model.meta.DeviceIdentity;
-import org.fourthline.cling.model.meta.LocalDevice;
-import org.fourthline.cling.model.meta.LocalService;
-import org.fourthline.cling.model.meta.ManufacturerDetails;
-import org.fourthline.cling.model.meta.ModelDetails;
-import org.fourthline.cling.model.types.DeviceType;
-import org.fourthline.cling.model.types.UDADeviceType;
-import org.fourthline.cling.model.types.UDN;
-import org.fourthline.cling.support.avtransport.callback.Play;
-import org.fourthline.cling.support.avtransport.callback.SetAVTransportURI;
-import org.fourthline.cling.support.avtransport.impl.AVTransportService;
-import org.fourthline.cling.support.avtransport.lastchange.AVTransportLastChangeParser;
-import org.fourthline.cling.support.lastchange.LastChangeAwareServiceManager;
-import org.fourthline.cling.support.lastchange.LastChangeParser;
+import org.jupnp.android.AndroidUpnpService;
+import org.jupnp.android.AndroidUpnpServiceImpl;
+import org.jupnp.binding.LocalServiceBindingException;
+import org.jupnp.binding.annotations.AnnotationLocalServiceBinder;
+import org.jupnp.model.ValidationException;
+import org.jupnp.model.meta.DeviceDetails;
+import org.jupnp.model.meta.DeviceIdentity;
+import org.jupnp.model.meta.LocalDevice;
+import org.jupnp.model.meta.LocalService;
+import org.jupnp.model.meta.ManufacturerDetails;
+import org.jupnp.model.meta.ModelDetails;
+import org.jupnp.model.types.DeviceType;
+import org.jupnp.model.types.UDADeviceType;
+import org.jupnp.model.types.UDN;
+import org.jupnp.support.avtransport.impl.AVTransportService;
+import org.jupnp.support.avtransport.lastchange.AVTransportLastChangeParser;
+import org.jupnp.support.lastchange.LastChangeAwareServiceManager;
+import org.jupnp.support.lastchange.LastChangeParser;
 
 import java.net.URI;
 
@@ -72,6 +67,10 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void run() {
                 //要做的事情
+                if (service == null) {
+                    handler.postDelayed(this, 1000);
+                    return;
+                }
                 LastChangeAwareServiceManager manager = (LastChangeAwareServiceManager) service.getManager();
                 manager.fireLastChange();
 
@@ -116,7 +115,7 @@ public class MainActivity extends AppCompatActivity {
         }, BIND_AUTO_CREATE));
 
         // bind upnp service
-        Log.d(TAG, "bindService(UpnpService): " + getApplicationContext().bindService(new Intent(this, UpnpService.class), new ServiceConnection() {
+        Log.d(TAG, "bindService(UpnpService): " + getApplicationContext().bindService(new Intent(this, AndroidUpnpServiceImpl.class), new ServiceConnection() {
             @Override
             public void onServiceConnected(ComponentName name, IBinder service) {
                 upnpService = (AndroidUpnpService) service;
@@ -161,8 +160,8 @@ public class MainActivity extends AppCompatActivity {
 
     public LocalDevice createDevice() throws ValidationException, LocalServiceBindingException {
         // 设备标识
-        //DeviceIdentity identity = new DeviceIdentity(UDN.uniqueSystemIdentifier("MediaRenderer"));
-        DeviceIdentity identity = new DeviceIdentity(new UDN("MediaRenderer"));
+        // 每个安装唯一标识（原固定 UDN("MediaRenderer") 会导致所有设备 UDN 相同）
+        DeviceIdentity identity = new DeviceIdentity(UDN.uniqueSystemIdentifier("Raspberry"));
 
         // 设备类型，包含包含版本号。此例中是，BinaryLight:1
         DeviceType type = new UDADeviceType("MediaRenderer", 1);
@@ -203,24 +202,6 @@ public class MainActivity extends AppCompatActivity {
         // 一种常见的方法是后台线程每秒钟(甚至更频繁地)执行这个操作
         //LastChangeAwareServiceManager manager = (LastChangeAwareServiceManager)service.getManager();
         //manager.fireLastChange();
-
-        /*
-        ActionCallback setAVTransportURIAction =
-                new SetAVTransportURI(service, "http://10.0.0.1/file.mp3", "NO METADATA") {
-                    @Override
-                    public void failure(ActionInvocation invocation, UpnpResponse operation, String defaultMsg) {
-                        // Something was wrong
-                    }
-                };
-
-        ActionCallback playAction =
-                new Play(service) {
-                    @Override
-                    public void failure(ActionInvocation invocation, UpnpResponse operation, String defaultMsg) {
-                        // Something was wrong
-                    }
-                };
-        */
 
         return new LocalDevice(identity, type, details, service);
     }

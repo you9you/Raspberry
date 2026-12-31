@@ -2,21 +2,22 @@ package com.raspberry.upnp.MediaRenderer;
 
 import com.raspberry.VideoService;
 
-import org.fourthline.cling.support.avtransport.impl.state.PausedPlay;
-import org.fourthline.cling.support.avtransport.lastchange.AVTransportVariable;
-import org.fourthline.cling.support.model.AVTransport;
-import org.fourthline.cling.support.model.MediaInfo;
-import org.fourthline.cling.support.model.PositionInfo;
+import org.jupnp.support.avtransport.impl.state.AbstractState;
+import org.jupnp.support.avtransport.impl.state.PausedPlay;
+import org.jupnp.support.avtransport.lastchange.AVTransportVariable;
+import org.jupnp.support.model.AVTransport;
+import org.jupnp.support.model.MediaInfo;
+import org.jupnp.support.model.PositionInfo;
 
 import java.net.URI;
 
-public class MediaRendererPausedPlay extends PausedPlay {
+public class MediaRendererPausedPlay extends PausedPlay<AVTransport> {
     public MediaRendererPausedPlay(AVTransport transport) {
         super(transport);
     }
 
     @Override
-    public Class<?> setTransportURI(URI uri, String metaData) {
+    public Class<? extends AbstractState<?>> setTransportURI(URI uri, String metaData) {
         getTransport().setMediaInfo(new MediaInfo(uri.toString(), metaData));
 
         // if you can, you should find and set the duration of the track here!
@@ -36,14 +37,14 @@ public class MediaRendererPausedPlay extends PausedPlay {
     }
 
     @Override
-    public Class<?> stop() {
+    public Class<? extends AbstractState<?>> stop() {
         /// Same here, if you are stopped already and someone calls STOP, well...
         VideoService.destroyAll();
         return MediaRendererStopped.class;
     }
 
     @Override
-    public Class<?> play(String s) {
+    public Class<? extends AbstractState<?>> play(String s) {
         System.out.println("play");
         return MediaRendererPlaying.class;
     }

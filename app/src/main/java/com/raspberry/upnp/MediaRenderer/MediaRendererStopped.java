@@ -4,16 +4,17 @@ import com.raspberry.VideoService;
 
 import android.util.Log;
 
-import org.fourthline.cling.support.avtransport.impl.state.Stopped;
-import org.fourthline.cling.support.avtransport.lastchange.AVTransportVariable;
-import org.fourthline.cling.support.model.AVTransport;
-import org.fourthline.cling.support.model.MediaInfo;
-import org.fourthline.cling.support.model.PositionInfo;
-import org.fourthline.cling.support.model.SeekMode;
+import org.jupnp.support.avtransport.impl.state.AbstractState;
+import org.jupnp.support.avtransport.impl.state.Stopped;
+import org.jupnp.support.avtransport.lastchange.AVTransportVariable;
+import org.jupnp.support.model.AVTransport;
+import org.jupnp.support.model.MediaInfo;
+import org.jupnp.support.model.PositionInfo;
+import org.jupnp.support.model.SeekMode;
 
 import java.net.URI;
 
-public class MediaRendererStopped extends Stopped {
+public class MediaRendererStopped extends Stopped<AVTransport> {
 
     public MediaRendererStopped(AVTransport transport) {
         super(transport);
@@ -25,7 +26,7 @@ public class MediaRendererStopped extends Stopped {
     }
 
     @Override
-    public Class<?> setTransportURI(URI uri, String metaData) {
+    public Class<? extends AbstractState<?>> setTransportURI(URI uri, String metaData) {
         // This operation can be triggered in any state, you should think
         // about how you'd want your player to react. If we are in Stopped
         // state nothing much will happen, except that you have to set
@@ -51,33 +52,33 @@ public class MediaRendererStopped extends Stopped {
     }
 
     @Override
-    public Class<?> stop() {
+    public Class<? extends AbstractState<?>> stop() {
         /// Same here, if you are stopped already and someone calls STOP, well...
         VideoService.destroyAll();
         return MediaRendererStopped.class;
     }
 
     @Override
-    public Class<?> play(String speed) {
+    public Class<? extends AbstractState<?>> play(String speed) {
         // It's easier to let this classes' onEntry() method do the work
         System.out.println("speed:" + speed);
         return MediaRendererPlaying.class;
     }
 
     @Override
-    public Class<?> next() {
+    public Class<? extends AbstractState<?>> next() {
         return MediaRendererStopped.class;
     }
 
     @Override
-    public Class<?> previous() {
+    public Class<? extends AbstractState<?>> previous() {
         return MediaRendererStopped.class;
     }
 
     @Override
-    public Class<?> seek(SeekMode unit, String target) {
+    public Class<? extends AbstractState<?>> seek(SeekMode unit, String target) {
         // Implement seeking with the stream in stopped state!
-        Log.d("cling", "seek: " + target);
+        Log.d("jupnp", "seek: " + target);
         return MediaRendererStopped.class;
     }
 }

@@ -13,11 +13,6 @@ allprojects {
     repositories {
         google()
         mavenCentral()
-
-        maven {
-            url 'http://4thline.org/m2'
-            allowInsecureProtocol = true
-        }
     }
 }
 task clean(type: Delete) {

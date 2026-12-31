@@ -2,16 +2,17 @@ package com.raspberry.upnp.MediaRenderer;
 
 import com.raspberry.VideoService;
 
-import org.fourthline.cling.support.avtransport.impl.state.Playing;
-import org.fourthline.cling.support.avtransport.lastchange.AVTransportVariable;
-import org.fourthline.cling.support.model.AVTransport;
-import org.fourthline.cling.support.model.MediaInfo;
-import org.fourthline.cling.support.model.PositionInfo;
-import org.fourthline.cling.support.model.SeekMode;
+import org.jupnp.support.avtransport.impl.state.AbstractState;
+import org.jupnp.support.avtransport.impl.state.Playing;
+import org.jupnp.support.avtransport.lastchange.AVTransportVariable;
+import org.jupnp.support.model.AVTransport;
+import org.jupnp.support.model.MediaInfo;
+import org.jupnp.support.model.PositionInfo;
+import org.jupnp.support.model.SeekMode;
 
 import java.net.URI;
 
-public class MediaRendererPlaying extends Playing {
+public class MediaRendererPlaying extends Playing<AVTransport> {
     public MediaRendererPlaying(AVTransport transport) {
         super(transport);
     }
@@ -23,7 +24,7 @@ public class MediaRendererPlaying extends Playing {
     }
 
     @Override
-    public Class<?> setTransportURI(URI uri, String metaData) {
+    public Class<? extends AbstractState<?>> setTransportURI(URI uri, String metaData) {
         getTransport().setMediaInfo(new MediaInfo(uri.toString(), metaData));
 
         // if you can, you should find and set the duration of the track here!
@@ -43,35 +44,35 @@ public class MediaRendererPlaying extends Playing {
     }
 
     @Override
-    public Class<?> stop() {
+    public Class<? extends AbstractState<?>> stop() {
         // Stop playing!
         VideoService.destroyAll();
         return MediaRendererStopped.class;
     }
 
     @Override
-    public Class<?> play(String s) {
+    public Class<? extends AbstractState<?>> play(String s) {
         return MediaRendererPlaying.class;
     }
 
     @Override
-    public Class<?> pause() {
+    public Class<? extends AbstractState<?>> pause() {
         System.out.println("pause");
         return MediaRendererPausedPlay.class;
     }
 
     @Override
-    public Class<?> next() {
+    public Class<? extends AbstractState<?>> next() {
         return null;
     }
 
     @Override
-    public Class<?> previous() {
+    public Class<? extends AbstractState<?>> previous() {
         return null;
     }
 
     @Override
-    public Class<?> seek(SeekMode seekMode, String s) {
+    public Class<? extends AbstractState<?>> seek(SeekMode seekMode, String s) {
         System.out.println("seek:" + seekMode.ordinal() + "------" + s);
 
         return MediaRendererPausedPlay.class;
