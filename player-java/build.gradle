@@ -8,16 +8,18 @@ android {
         minSdkVersion 23
         targetSdkVersion 36
     }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
 }
 
 dependencies {
     implementation 'androidx.appcompat:appcompat:1.8.0'
-    api "tv.danmaku.ijk.media:ijkplayer-java:0.8.8"
 
-    api 'tv.danmaku.ijk.media:ijkplayer-arm64:0.8.8'
-    api 'tv.danmaku.ijk.media:ijkplayer-armv7a:0.8.8'
-
-    api 'tv.danmaku.ijk.media:ijkplayer-x86:0.8.8'
-    api 'tv.danmaku.ijk.media:ijkplayer-x86_64:0.8.8'
+    // ExoPlayer（Media3）替代 ijkplayer 0.8.8
+    api 'androidx.media3:media3-exoplayer:1.11.2'
+    api 'androidx.media3:media3-ui:1.11.2'
+    api 'androidx.media3:media3-datasource:1.11.2'
 
 }

@@ -2,55 +2,51 @@ package com.raspberry.player.player;
 
 import android.content.Context;
 import android.graphics.Color;
-import android.media.AudioManager;
 import android.net.Uri;
+import android.util.AttributeSet;
+import android.view.Gravity;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-
-import android.util.AttributeSet;
-import android.view.Gravity;
-import android.view.SurfaceHolder;
-import android.view.SurfaceView;
-import android.widget.FrameLayout;
+import androidx.media3.common.AudioAttributes;
+import androidx.media3.common.C;
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.Player;
+import androidx.media3.common.VideoSize;
+import androidx.media3.datasource.DataSource;
+import androidx.media3.datasource.DefaultDataSource;
+import androidx.media3.datasource.DefaultHttpDataSource;
+import androidx.media3.exoplayer.DefaultRenderersFactory;
+import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.mediacodec.MediaCodecSelector;
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
+import androidx.media3.ui.PlayerView;
 
 import com.raspberry.player.listener.VideoListener;
 
 import java.io.IOException;
 import java.util.Map;
 
-import tv.danmaku.ijk.media.player.IMediaPlayer;
-import tv.danmaku.ijk.media.player.IjkMediaPlayer;
-
 /**
- * Author: wangkai(wangkai@tv365.net)
- * Date: 2018-10-08
- * Time: 15:01
- * Description:
+ * 播放门面（Media3 版）。
+ *
+ * 对外 API 与 ijkplayer 时代保持一致，PlayerActivity 无需感知底层变化：
+ * 内部由 PlayerView + ExoPlayer 替代自建 SurfaceView + IjkMediaPlayer，
+ * 音频焦点改由 ExoPlayer 内置处理（setHandleAudioFocus）。
  */
 public class VideoPlayer extends FrameLayout {
 
-    /**
-     * 由ijkplayer提供，用于播放视频，需要给他传入一个surfaceView
-     */
-    private IMediaPlayer mMediaPlayer = null;
-    /**
-     * 视频文件地址
-     */
-    private String mPath;
-    /**
-     * 视频请求header
-     */
-    private Map<String, String> mHeader;
-
-    private SurfaceView mSurfaceView;
+    private ExoPlayer mPlayer = null;
+    private PlayerView mPlayerView;
 
     private Context mContext;
-    private boolean mEnableMediaCodec;
+    private String mPath;
+    private Map<String, String> mHeader;
+    private boolean mEnableMediaCodec = true;
 
     private VideoListener mListener;
-    private AudioManager mAudioManager;
-    private AudioFocusHelper mAudioFocusHelper;
 
     public VideoPlayer(@NonNull Context context) {
         this(context, null);
@@ -65,94 +61,91 @@ public class VideoPlayer extends FrameLayout {
         init(context);
     }
 
-    //初始化
     private void init(Context context) {
         mContext = context;
         setBackgroundColor(Color.BLACK);
-        createSurfaceView();
-        mAudioManager = (AudioManager) mContext.getApplicationContext().getSystemService(Context.AUDIO_SERVICE);
-        mAudioFocusHelper = new AudioFocusHelper();
+
+        mPlayerView = new PlayerView(mContext);
+        mPlayerView.setLayoutParams(new LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER));
+        addView(mPlayerView, 0);
     }
 
-    //创建surfaceView
-    private void createSurfaceView() {
-        mSurfaceView = new SurfaceView(mContext);
-        mSurfaceView.getHolder().addCallback(new SurfaceHolder.Callback() {
-            @Override
-            public void surfaceCreated(SurfaceHolder surfaceHolder) {
+    private ExoPlayer createPlayer() {
+        DefaultHttpDataSource.Factory httpFactory = new DefaultHttpDataSource.Factory()
+                .setAllowCrossProtocolRedirects(true);
+        if (mHeader != null && !mHeader.isEmpty()) {
+            httpFactory.setDefaultRequestProperties(mHeader);
+        }
+        DataSource.Factory dataSourceFactory =
+                new DefaultDataSource.Factory(mContext, httpFactory);
 
-            }
+        DefaultRenderersFactory renderersFactory = new DefaultRenderersFactory(mContext);
+        if (!mEnableMediaCodec) {
+            // 仅当显式关闭硬解时偏好软件解码器；默认由 ExoPlayer 偏好硬解
+            renderersFactory.setMediaCodecSelector(MediaCodecSelector.PREFER_SOFTWARE);
+        }
 
+        return new ExoPlayer.Builder(mContext)
+                .setRenderersFactory(renderersFactory)
+                .setMediaSourceFactory(new DefaultMediaSourceFactory(dataSourceFactory))
+                // 第二个参数 true：由 ExoPlayer 接管音频焦点（替代手写 AudioFocusHelper）
+                .setAudioAttributes(new AudioAttributes.Builder()
+                        .setContentType(C.CONTENT_TYPE_MOVIE)
+                        .setUsage(C.USAGE_MEDIA)
+                        .build(), true)
+                .build();
+    }
+
+    private void setListener(ExoPlayer player) {
+        player.addListener(new Player.Listener() {
             @Override
-            public void surfaceChanged(SurfaceHolder surfaceHolder, int i, int i1, int i2) {
-                if (mMediaPlayer != null) {
-                    mMediaPlayer.setDisplay(surfaceHolder);
+            public void onPlaybackStateChanged(int playbackState) {
+                if (mListener == null) {
+                    return;
+                }
+                if (playbackState == Player.STATE_READY) {
+                    mListener.onPrepared();
+                } else if (playbackState == Player.STATE_BUFFERING) {
+                    mListener.onBufferingUpdate(player.getBufferedPercentage());
                 }
             }
 
             @Override
-            public void surfaceDestroyed(SurfaceHolder surfaceHolder) {
+            public void onPlayerError(androidx.media3.common.PlaybackException error) {
+                if (mListener != null) {
+                    mListener.onError(error);
+                }
+            }
 
+            @Override
+            public void onVideoSizeChanged(@NonNull VideoSize videoSize) {
+                if (mListener != null) {
+                    mListener.onVideoSizeChanged(videoSize.width, videoSize.height);
+                }
+            }
+
+            @Override
+            public void onPositionDiscontinuity(@NonNull Player.PositionInfo oldPosition,
+                                                @NonNull Player.PositionInfo newPosition,
+                                                int reason) {
+                if (mListener != null && reason == Player.DISCONTINUITY_REASON_SEEK) {
+                    mListener.onSeekComplete();
+                }
             }
         });
-        LayoutParams layoutParams = new LayoutParams(LayoutParams.MATCH_PARENT
-                , LayoutParams.MATCH_PARENT, Gravity.CENTER);
-//        mSurfaceView.setLayoutParams(layoutParams);
-        addView(mSurfaceView, 0, layoutParams);
     }
 
-    //创建一个新的player
-    private IMediaPlayer createPlayer() {
-        IjkMediaPlayer ijkMediaPlayer = new IjkMediaPlayer();
-        //(开启的话, 前几秒掉帧并无声音)
-//        ijkMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "opensles", 0);
-
-//        ijkMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "overlay-format", IjkMediaPlayer.SDL_FCC_RV32);
-
-
-        // 跳帧处理
-        ijkMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "framedrop", 1);
-
-        // 最低帧
-//        ijkMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_CODEC, "min-frames", 65);
-
-        // 预缓冲??
-        ijkMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "packet-buffering", 0);
-
-
-        ijkMediaPlayer.setVolume(1.0f, 1.0f);
-
-        setEnableMediaCodec(ijkMediaPlayer, mEnableMediaCodec);
-        return ijkMediaPlayer;
-    }
-
-    //设置是否开启硬解码
-    private void setEnableMediaCodec(IjkMediaPlayer ijkMediaPlayer, boolean isEnable) {
-        int value = isEnable ? 1 : 0;
-        ijkMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "mediacodec", value);
-        ijkMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "mediacodec-auto-rotate", value);
-        ijkMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "mediacodec-hevc", value);
-        ijkMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "mediacodec-handle-resolution-change", value);
-    }
-
-    public void setEnableMediaCodec(boolean isEnable) {
-        mEnableMediaCodec = isEnable;
-    }
-
-    //设置ijkplayer的监听
-    private void setListener(IMediaPlayer player) {
-        player.setOnPreparedListener(mPreparedListener);
-        player.setOnVideoSizeChangedListener(mVideoSizeChangedListener);
-    }
-
-    /**
-     * 设置自己的player回调
-     */
     public void setVideoListener(VideoListener listener) {
         mListener = listener;
     }
 
-    //设置播放地址
+    /** 是否开启硬解码，默认开启；须在 load() 前设置 */
+    public void setEnableMediaCodec(boolean isEnable) {
+        mEnableMediaCodec = isEnable;
+    }
+
     public void setPath(String path) {
         setPath(path, null);
     }
@@ -164,183 +157,74 @@ public class VideoPlayer extends FrameLayout {
 
     //开始加载视频
     public void load() throws IOException {
-        if (mMediaPlayer != null) {
-            mMediaPlayer.stop();
-            mMediaPlayer.release();
+        if (mPath == null || mPath.isEmpty()) {
+            throw new IOException("VideoPlayer.load: path is empty");
         }
-        mMediaPlayer = createPlayer();
-        setListener(mMediaPlayer);
-        mMediaPlayer.setDisplay(mSurfaceView.getHolder());
-        mMediaPlayer.setDataSource(mContext, Uri.parse(mPath), mHeader);
-
-        mMediaPlayer.prepareAsync();
+        if (mPlayer == null) {
+            mPlayer = createPlayer();
+            setListener(mPlayer);
+            mPlayerView.setPlayer(mPlayer);
+        } else {
+            mPlayer.stop();
+        }
+        mPlayer.setMediaItem(MediaItem.fromUri(Uri.parse(mPath)));
+        mPlayer.prepare();
     }
 
     public void start() {
-        if (mMediaPlayer != null) {
-            mMediaPlayer.start();
-            mAudioFocusHelper.requestFocus();
+        if (mPlayer != null) {
+            mPlayer.play();
         }
     }
 
     public void release() {
-        if (mMediaPlayer != null) {
-            mMediaPlayer.reset();
-            mMediaPlayer.release();
-            mMediaPlayer = null;
-            mAudioFocusHelper.abandonFocus();
+        if (mPlayer != null) {
+            mPlayerView.setPlayer(null);
+            mPlayer.release();
+            mPlayer = null;
         }
     }
 
     public void pause() {
-        if (mMediaPlayer != null) {
-            mMediaPlayer.pause();
-            mAudioFocusHelper.abandonFocus();
+        if (mPlayer != null) {
+            mPlayer.pause();
         }
     }
 
     public void stop() {
-        if (mMediaPlayer != null) {
-            mMediaPlayer.stop();
-            mAudioFocusHelper.abandonFocus();
+        if (mPlayer != null) {
+            mPlayer.stop();
         }
     }
-
 
     public void reset() {
-        if (mMediaPlayer != null) {
-            mMediaPlayer.reset();
-            mAudioFocusHelper.abandonFocus();
+        if (mPlayer != null) {
+            mPlayer.pause();
+            mPlayer.seekTo(0);
         }
     }
-
 
     public long getDuration() {
-        if (mMediaPlayer != null) {
-            return mMediaPlayer.getDuration();
-        } else {
-            return 0;
+        if (mPlayer != null && mPlayer.getDuration() != C.TIME_UNSET) {
+            return mPlayer.getDuration();
         }
+        return 0;
     }
-
 
     public long getCurrentPosition() {
-        if (mMediaPlayer != null) {
-            return mMediaPlayer.getCurrentPosition();
-        } else {
-            return 0;
+        if (mPlayer != null) {
+            return mPlayer.getCurrentPosition();
         }
+        return 0;
     }
 
-
     public void seekTo(long l) {
-        if (mMediaPlayer != null) {
-            mMediaPlayer.seekTo(l);
+        if (mPlayer != null) {
+            mPlayer.seekTo(l);
         }
     }
 
     public boolean isPlaying() {
-        if (mMediaPlayer != null) {
-            return mMediaPlayer.isPlaying();
-        }
-        return false;
+        return mPlayer != null && mPlayer.isPlaying();
     }
-
-    //------------------  各种listener 赋值 ---------------------//
-
-    private IMediaPlayer.OnPreparedListener mPreparedListener = new IMediaPlayer.OnPreparedListener() {
-
-        @Override
-        public void onPrepared(IMediaPlayer iMediaPlayer) {
-            if (mListener != null) {
-                mListener.onPrepared(iMediaPlayer);
-            }
-        }
-    };
-
-    private IMediaPlayer.OnVideoSizeChangedListener mVideoSizeChangedListener = new IMediaPlayer.OnVideoSizeChangedListener() {
-        @Override
-        public void onVideoSizeChanged(IMediaPlayer iMediaPlayer, int i, int i1, int i2, int i3) {
-            int videoWidth = iMediaPlayer.getVideoWidth();
-            int videoHeight = iMediaPlayer.getVideoHeight();
-            if (videoWidth != 0 && videoHeight != 0) {
-                mSurfaceView.getHolder().setFixedSize(videoWidth, videoHeight);
-            }
-        }
-    };
-
-    //------------------  音频监听 ---------------------//
-
-    /**
-     * 音频焦点改变监听
-     */
-    private class AudioFocusHelper implements AudioManager.OnAudioFocusChangeListener {
-        boolean startRequested = false;
-        boolean pausedForLoss = false;
-        int currentFocus = 0;
-
-        @Override
-        public void onAudioFocusChange(int focusChange) {
-            if (currentFocus == focusChange) {
-                return;
-            }
-
-            currentFocus = focusChange;
-            switch (focusChange) {
-                case AudioManager.AUDIOFOCUS_GAIN://获得焦点
-                case AudioManager.AUDIOFOCUS_GAIN_TRANSIENT://暂时获得焦点
-                    if (startRequested || pausedForLoss) {
-                        start();
-                        startRequested = false;
-                        pausedForLoss = false;
-                    }
-                    if (mMediaPlayer != null)//恢复音量
-                        mMediaPlayer.setVolume(1.0f, 1.0f);
-                    break;
-                case AudioManager.AUDIOFOCUS_LOSS://焦点丢失
-                case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT://焦点暂时丢失
-                    if (isPlaying()) {
-                        pausedForLoss = true;
-                        pause();
-                    }
-                    break;
-                case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK://此时需降低音量
-                    if (mMediaPlayer != null && isPlaying()) {
-                        mMediaPlayer.setVolume(0.1f, 0.1f);
-                    }
-                    break;
-            }
-        }
-
-        boolean requestFocus() {
-            if (currentFocus == AudioManager.AUDIOFOCUS_GAIN) {
-                return true;
-            }
-
-            if (mAudioManager == null) {
-                return false;
-            }
-
-            int status = mAudioManager.requestAudioFocus(this, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
-            if (AudioManager.AUDIOFOCUS_REQUEST_GRANTED == status) {
-                currentFocus = AudioManager.AUDIOFOCUS_GAIN;
-                return true;
-            }
-
-            startRequested = true;
-            return false;
-        }
-
-        boolean abandonFocus() {
-
-            if (mAudioManager == null) {
-                return false;
-            }
-
-            startRequested = false;
-            int status = mAudioManager.abandonAudioFocus(this);
-            return AudioManager.AUDIOFOCUS_REQUEST_GRANTED == status;
-        }
-    }
-
 }

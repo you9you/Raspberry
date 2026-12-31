@@ -1,12 +1,28 @@
 package com.raspberry.player.listener;
 
-import tv.danmaku.ijk.media.player.IMediaPlayer;
+import androidx.media3.common.PlaybackException;
 
 /**
- * Author: wangkai(wangkai@tv365.net)
- * Date: 2018-10-08
- * Time: 17:56
- * Description:
+ * 播放器回调（Media3 版）。原实现继承了 ijkplayer 的 IMediaPlayer.On*Listener，
+ * 现改为自有接口，由 VideoPlayer 内部的 Player.Listener 适配。
  */
-public interface VideoListener extends IMediaPlayer.OnBufferingUpdateListener, IMediaPlayer.OnCompletionListener, IMediaPlayer.OnPreparedListener, IMediaPlayer.OnInfoListener, IMediaPlayer.OnVideoSizeChangedListener, IMediaPlayer.OnErrorListener, IMediaPlayer.OnSeekCompleteListener{
+public interface VideoListener {
+
+    /** 播放器准备就绪（STATE_READY），可起播 */
+    void onPrepared();
+
+    /** 播放完成 */
+    void onCompletion();
+
+    /** 播放错误 */
+    void onError(PlaybackException error);
+
+    /** 缓冲中，percent 为已缓冲百分比（0-100），-1 表示未知 */
+    void onBufferingUpdate(int percent);
+
+    /** 视频尺寸变化 */
+    void onVideoSizeChanged(int width, int height);
+
+    /** seek 完成 */
+    void onSeekComplete();
 }

@@ -15,6 +15,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.media3.common.PlaybackException;
 
 import com.raspberry.player.listener.VideoListener;
 import com.raspberry.player.player.VideoPlayer;
@@ -23,8 +24,6 @@ import com.raspberry.player.player.VideoPlayer;
 import java.io.IOException;
 import java.net.URI;
 
-import org.fourthline.cling.support.lastchange.LastChangeAwareServiceManager;
-import tv.danmaku.ijk.media.player.IMediaPlayer;
 
 public class PlayerActivity extends AppCompatActivity implements VideoListener {
     private final String TAG = "PlayerActivity";
@@ -54,7 +53,7 @@ public class PlayerActivity extends AppCompatActivity implements VideoListener {
 
     private void init() {
         videoPlayer.setVideoListener(this);
-        videoPlayer.setEnableMediaCodec(false);
+        videoPlayer.setEnableMediaCodec(true);
 
         handler = new Handler(Looper.getMainLooper()) {
             @Override
@@ -256,27 +255,22 @@ public class PlayerActivity extends AppCompatActivity implements VideoListener {
     }
 
     @Override
-    public void onBufferingUpdate(IMediaPlayer iMediaPlayer, int i) {
+    public void onBufferingUpdate(int percent) {
 
     }
 
     @Override
-    public void onCompletion(IMediaPlayer iMediaPlayer) {
+    public void onCompletion() {
 
     }
 
     @Override
-    public boolean onError(IMediaPlayer iMediaPlayer, int i, int i1) {
-        return false;
+    public void onError(PlaybackException error) {
+        Log.e(TAG, "onError: ", error);
     }
 
     @Override
-    public boolean onInfo(IMediaPlayer iMediaPlayer, int i, int i1) {
-        return false;
-    }
-
-    @Override
-    public void onPrepared(IMediaPlayer iMediaPlayer) {
+    public void onPrepared() {
         videoPlayer.start();
         fadeOut(Loading);
         fadeOut(layoutBottom);
@@ -284,12 +278,12 @@ public class PlayerActivity extends AppCompatActivity implements VideoListener {
     }
 
     @Override
-    public void onSeekComplete(IMediaPlayer iMediaPlayer) {
+    public void onSeekComplete() {
 
     }
 
     @Override
-    public void onVideoSizeChanged(IMediaPlayer iMediaPlayer, int i, int i1, int i2, int i3) {
+    public void onVideoSizeChanged(int width, int height) {
 
     }
 
