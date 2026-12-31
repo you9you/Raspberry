@@ -36,7 +36,7 @@ Android TV 投屏
 ## 版本 / 架构
 
 - API 26+（Android 8.0 起；旧版 API 21+ 见 `legacy` 分支）
-- `arm64-v8a` `armeabi-v7a`（ExoPlayer 无需随包分发原生库）
+- 通用 APK（无 ABI 过滤、无随包原生库）：`arm64-v8a` / `armeabi-v7a` / `x86` / `x86_64` 均可安装，解码走系统 MediaCodec
 
 ## 开源许可 / 来源信息
 
