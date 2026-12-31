@@ -3,7 +3,7 @@ Android TV 投屏
 
 ## 简介
 
-咕咕咕，咕咕咕咕咕？
+接收并根据DLNA数据中的URL播放视频（俗称投屏播放）
 
 ## 特性
 
@@ -13,7 +13,10 @@ Android TV 投屏
 
 ## 未来计划
 
-- [ ] 迁移至[jupnp](https://github.com/jupnp/jupnp)
+- [ ] 迁移至[jupnp](https://github.com/jupnp/jupnp)?
+- https://github.com/jupnp/jupnp/blob/main/website/docs/android.md
+- 客户端[upnpcast](https://github.com/yinnho/UPnPCast/blob/master/README_zh.md)
+- [ ] 迁移至[exoplayer](https://developer.android.google.cn/media/implement/playback-app)
 - [ ] 手动设置是否开启opensles、硬解
 - [ ] strings.xml
 - [ ] 控制端接口处理
@@ -22,6 +25,9 @@ Android TV 投屏
 - bugs:
   - [ ] 有的视频莫名其妙快进几秒(Logcat会显示已有DNS缓存但找不到路由)
   - [ ] 开始播放的前几秒掉帧并无声音(原因：opensles)
+  
+  
+  https://github.com/devin1014/DLNA-Cast
 
 ## 版本 / 架构
 
